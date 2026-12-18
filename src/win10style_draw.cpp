@@ -970,7 +970,9 @@ void Style::drawControl(ControlElement ce, const QStyleOption *o, QPainter *p, c
         const auto *c = qstyleoption_cast<const QStyleOptionComboBox *>(o);
         if (!c)
             break;
-        QRect r = c->rect;
+        // QComboBox passes the full control rect here; the label itself must use
+        // the edit-field subcontrol so the configured comboH inset is applied.
+        QRect r = proxy()->subControlRect(CC_ComboBox, c, SC_ComboBoxEditField, w);
         if (!c->currentIcon.isNull()) {
             const QIcon::Mode m = (c->state & State_Enabled) ? QIcon::Normal : QIcon::Disabled;
             const QSize isz = c->iconSize.isValid() ? c->iconSize : QSize(16, 16);

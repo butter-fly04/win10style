@@ -273,8 +273,7 @@ static void statesSheet(const QString &path, qreal scale)
         o.subControls = QStyle::SC_All; o.palette = QApplication::palette(); o.fontMetrics = p.fontMetrics();
         o.activeSubControls = (i == 2) ? QStyle::SC_ComboBoxArrow : QStyle::SC_None;
         st->drawComplexControl(QStyle::CC_ComboBox, &o, &p, nullptr);
-        QStyleOptionComboBox lo = o; lo.rect = st->subControlRect(QStyle::CC_ComboBox, &o, QStyle::SC_ComboBoxEditField, nullptr);
-        st->drawControl(QStyle::CE_ComboBoxLabel, &lo, &p, nullptr);
+        st->drawControl(QStyle::CE_ComboBoxLabel, &o, &p, nullptr);
     }
     y += 30;
     // spin box
