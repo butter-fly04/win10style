@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Windows 10 Style Settings
+Comment=Font and padding options for the Windows 10 application style
+Exec=win10style-settings
+Icon=preferences-desktop-theme
+Categories=Settings;DesktopSettings;Qt;
