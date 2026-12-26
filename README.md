@@ -44,7 +44,7 @@ The installer:
 To install a specific release:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/butter-fly04/win10style/main/install.sh | WIN10STYLE_VERSION=v0.1.0 sh
+curl -fsSL https://raw.githubusercontent.com/butter-fly04/win10style/main/install.sh | WIN10STYLE_VERSION=v0.2.0 sh
 ```
 
 To uninstall later:
@@ -70,6 +70,16 @@ Restart applications (or log out and back in) after installing or changing the s
   usual. To force the Windows look instead, set `mode=win10` under `[Font]` in the config file
   (Segoe UI if installed, otherwise Selawik / Open Sans / Noto Sans / DejaVu Sans, at `size`
   points).
+
+## Colours
+
+On KDE the style follows your colour scheme and accent colour. With the **Windows 10** or
+**Windows 10 Dark** scheme you get the original Windows colours, and changing the accent in
+System Settings recolours the widgets. To override, in `win10style.conf`:
+
+    [Colors]
+    accent="#8764B8"    ; this style only
+    source=windows      ; ignore KDE colours
 
 ## Settings, presets and config
 

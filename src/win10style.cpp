@@ -64,12 +64,12 @@ QIcon msgIcon(QStyle::StandardPixmap sp)
     switch (sp) {
     case QStyle::SP_MessageBoxInformation:
         return fnIcon([](QPainter *p, const QRect &r) {
-            paintMsgCircle(p, r, QColor(0x4F, 0xA8, 0xEE), QColor(0x00, 0x67, 0xC0));
+            paintMsgCircle(p, r, Col::tint(QColor(0x4F, 0xA8, 0xEE)), Col::tint(QColor(0x00, 0x67, 0xC0)));
             paintMsgText(p, r, QStringLiteral("i"), Qt::white);
         });
     case QStyle::SP_MessageBoxQuestion:
         return fnIcon([](QPainter *p, const QRect &r) {
-            paintMsgCircle(p, r, QColor(0x4F, 0xA8, 0xEE), QColor(0x00, 0x67, 0xC0));
+            paintMsgCircle(p, r, Col::tint(QColor(0x4F, 0xA8, 0xEE)), Col::tint(QColor(0x00, 0x67, 0xC0)));
             paintMsgText(p, r, QStringLiteral("?"), Qt::white);
         });
     case QStyle::SP_MessageBoxCritical:
@@ -155,7 +155,7 @@ Style::Style(bool dark) : Style(dark, Config::load())
 
 Style::Style(bool dark, const Config &cfg) : m_dark(dark), m_cfg(cfg.effective())
 {
-    Col::setDark(dark);
+    Col::apply(dark, nullptr, QColor(m_cfg.accent));
     m_clock.start();
     m_busyTimer.setInterval(25);
     connect(&m_busyTimer, &QTimer::timeout, this, &Style::tickBusyBars);
@@ -186,7 +186,7 @@ QPalette Style::standardPalette() const
 {
     QPalette p;
     const QColor white(Qt::white), black(Qt::black);
-    const bool d = m_dark;
+    const bool d = Col::dark;
     p.setColor(QPalette::Window, Col::Face);
     p.setColor(QPalette::WindowText, Col::Text);
     p.setColor(QPalette::Base, Col::Base);
@@ -204,7 +204,7 @@ QPalette Style::standardPalette() const
     p.setColor(QPalette::Mid, d ? QColor(0x2D, 0x2D, 0x2D) : QColor(0xC8, 0xC8, 0xC8));
     p.setColor(QPalette::Shadow, d ? black : QColor(0x69, 0x69, 0x69));
     p.setColor(QPalette::Highlight, Col::Accent);
-    p.setColor(QPalette::HighlightedText, white);
+    p.setColor(QPalette::HighlightedText, Col::onAccent());
     p.setColor(QPalette::Link, Col::Link);
     p.setColor(QPalette::LinkVisited, Col::LinkVisited);
 
@@ -227,8 +227,19 @@ bool Style::isEditLike(const QWidget *w)
                  || qobject_cast<const QComboBox *>(w));
 }
 
+bool Style::followsDesktop() const
+{
+    if (m_cfg.colorSource == QLatin1String("windows"))
+        return false;
+    if (m_cfg.colorSource == QLatin1String("desktop"))
+        return true;
+    return qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(QLatin1String("KDE"), Qt::CaseInsensitive);
+}
+
+// Qt hands us the desktop's palette (KDE: the colour scheme with the chosen accent applied).
 void Style::polish(QPalette &pal)
 {
+    Col::apply(m_dark, followsDesktop() ? &pal : nullptr, QColor(m_cfg.accent));
     pal = standardPalette();
 }
 

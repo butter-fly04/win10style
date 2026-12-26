@@ -266,7 +266,8 @@ private:
         for (QMenu *m : area->findChildren<QMenu *>()) m->setStyle(newStyle.get());
         // A QStyle does not apply its own palette to widgets that use it, so set it explicitly
         // (including popup menus, which are top-level windows).
-        const QPalette pal = newStyle->standardPalette();
+        QPalette pal = QApplication::palette();
+        newStyle->polish(pal);
         area->setPalette(pal);
         for (QWidget *k : kids) k->setPalette(pal);
         for (QMenu *m : area->findChildren<QMenu *>()) m->setPalette(pal);

@@ -994,8 +994,8 @@ void Style::drawControl(ControlElement ce, const QStyleOption *o, QPainter *p, c
         if (w && w->inherits("QComboBoxListView")) {
             if (opt.state & (State_Selected | State_MouseOver)) {
                 opt.state |= State_Selected;
-                opt.palette.setColor(QPalette::Text, Qt::white);
-                opt.palette.setColor(QPalette::HighlightedText, Qt::white);
+                opt.palette.setColor(QPalette::Text, Col::onAccent());
+                opt.palette.setColor(QPalette::HighlightedText, Col::onAccent());
                 opt.state &= ~State_HasFocus;
             }
             QCommonStyle::drawControl(ce, &opt, p, w);

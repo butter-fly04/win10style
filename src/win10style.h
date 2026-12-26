@@ -76,6 +76,7 @@ private:
     void drawFocusRect(const QStyleOption *o, QPainter *p) const;
 
     static bool isEditLike(const QWidget *w);
+    bool followsDesktop() const;
     void tickBusyBars();
 
     bool m_dark = false;

@@ -32,3 +32,9 @@ spinV=1
 tabH=8
 tabV=4
 toolButton=3
+
+[Colors]
+; accent: "#RRGGBB" overrides the accent; empty = follow KDE
+accent=
+; source: auto (follow KDE), desktop, or windows (built-in colours only)
+source=auto

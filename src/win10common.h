@@ -134,6 +134,74 @@ inline void setDark(bool d)
 }
 }
 
+// ----------------------------------------------- following a desktop palette --
+// The table above stays the reference. A colour scheme or accent only shifts it, so with the
+// stock Windows 10 colours every value is unchanged.
+namespace Col {
+inline const QRgb stockAccent = 0xFF0078D7;
+
+// Re-colour one of the Windows blues for the current accent (same lightness; greys stay grey).
+inline QColor tint(const QColor &c)
+{
+    const QColor stock(stockAccent);
+    if (Accent.rgb() == stockAccent || c.hslSaturation() == 0)
+        return c;
+    if (c.rgb() == stockAccent)
+        return Accent;
+    const int hue = Accent.hslHue() < 0 ? 0 : (c.hslHue() + Accent.hslHue() - stock.hslHue() + 360) % 360;
+    const qreal sat = qBound(0.0, double(c.hslSaturationF() * Accent.hslSaturationF() / stock.hslSaturationF()), 1.0);
+    return QColor::fromHslF(hue / 360.0, sat, c.lightnessF());
+}
+
+// Text on an accent fill: white as in Windows, black only where white would be hard to read.
+inline QColor onAccent()
+{
+    auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    const double l = 0.2126 * lin(Accent.redF()) + 0.7152 * lin(Accent.greenF()) + 0.0722 * lin(Accent.blueF());
+    return l > 0.30 ? QColor(Qt::black) : QColor(Qt::white);
+}
+
+// c moved by the difference between a scheme colour and the stock colour it replaces
+inline QColor shift(const QColor &c, const QColor &now, const QColor &stock)
+{
+    auto ch = [](int v, int n, int s) { return qBound(0, v + n - s, 255); };
+    return QColor(ch(c.red(), now.red(), stock.red()), ch(c.green(), now.green(), stock.green()),
+                  ch(c.blue(), now.blue(), stock.blue()));
+}
+
+// desktop: palette to follow, or nullptr for the built-in colours (then `d` picks light/dark)
+inline void apply(bool d, const QPalette *desktop, const QColor &accentOverride)
+{
+    auto get = [desktop](QPalette::ColorRole r) { return desktop->color(QPalette::Active, r); };
+    setDark(desktop ? get(QPalette::Window).lightness() < 128 : d);
+    if (desktop) {
+        const QColor face = Face, base = Base;
+        for (QColor *c : {&BtnBorder, &BtnOffFill, &BtnOffBorder, &EditOffBorder, &EditOffFill, &SbTrack, &TabFill,
+                          &TabBorder, &MenuFill, &MenuBorder, &MenuSep, &PbBack, &PbBorder, &GroupBorder, &MsgStrip,
+                          &TitleInactive})
+            *c = shift(*c, get(QPalette::Window), face);
+        for (QColor *c : {&TabSelFill, &MenuBarFill, &HdrFill, &HdrDivider, &MsgBody, &GridLine})
+            *c = shift(*c, get(QPalette::Base), base);
+        Face = get(QPalette::Window);
+        Base = get(QPalette::Base);
+        AltBase = get(QPalette::AlternateBase);
+        BtnFill = get(QPalette::Button);
+        Text = get(QPalette::WindowText);
+        Link = get(QPalette::Link);
+        LinkVisited = get(QPalette::LinkVisited);
+        TipFill = get(QPalette::ToolTipBase);
+        Accent = get(QPalette::Highlight);
+    }
+    if (accentOverride.isValid())
+        Accent = accentOverride;
+    for (QColor *c : {&BtnHotFill, &BtnHotBorder, &BtnDownFill, &BtnDownBorder, &EditFocus, &ChkHot, &ChkDown,
+                      &ChkDownFill, &SlThumb, &TabHotFill, &TabHotBorder, &MenuHot, &MenuIconBox, &MenuBarHot,
+                      &MenuBarDown, &HdrHot, &HdrDown, &TbHotFill, &TbHotBorder, &TbDownFill, &TbDownBorder,
+                      &ItemSel, &ItemSelBorder, &ItemSelHot, &ItemSelHotBorder, &ItemHot})
+        *c = tint(*c);
+}
+}
+
 // ------------------------------------------------------- pixel snapping ----
 inline qreal deviceScale(const QPainter *p)
 {

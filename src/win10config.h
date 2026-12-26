@@ -12,6 +12,8 @@ namespace Win10 {
 
 struct Config
 {
+    QString accent;                                    // "#RRGGBB" overrides the accent
+    QString colorSource = QStringLiteral("auto");      // auto (follow KDE) | desktop | windows
     // ---- font ------------------------------------------------------------
     // "system" (default): leave the desktop's font and size alone.
     // "win10": use Segoe UI (or Selawik/Open Sans/Noto Sans if missing) at fontSize points.
@@ -59,6 +61,8 @@ struct Config
         };
         c.fontMode = s.value(QStringLiteral("Font/mode"), c.fontMode).toString().toLower();
         c.fontFamily = s.value(QStringLiteral("Font/family"), c.fontFamily).toString();
+        c.accent = s.value(QStringLiteral("Colors/accent")).toString();
+        c.colorSource = s.value(QStringLiteral("Colors/source"), c.colorSource).toString().toLower();
         bool ok = false;
         const double fs = s.value(QStringLiteral("Font/size")).toString().toDouble(&ok);
         if (ok && fs >= 4 && fs <= 72)
@@ -90,6 +94,8 @@ struct Config
         s.setValue(QStringLiteral("Font/mode"), fontMode);
         s.setValue(QStringLiteral("Font/family"), fontFamily);
         s.setValue(QStringLiteral("Font/size"), fontSize);
+        s.setValue(QStringLiteral("Colors/accent"), accent);
+        s.setValue(QStringLiteral("Colors/source"), colorSource);
         auto w = [&](const char *k, int v) { s.setValue(QString::fromLatin1(k), v); };
         w("Padding/all", all); w("Padding/controlMinHeight", controlMinHeight); w("Padding/buttonMinWidth", buttonMinWidth);
         w("Padding/buttonH", buttonH); w("Padding/buttonV", buttonV);
