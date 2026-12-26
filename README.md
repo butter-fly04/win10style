@@ -180,7 +180,7 @@ Windows 10 screenshot and spot a difference, it is a one-line change.
 
 ## License
 
-Copyright (C) 2026 win10style contributors.
+Copyright (C) 2026 win10style.
 
 GPL-2.0-or-later. See [LICENSE](LICENSE).
 
