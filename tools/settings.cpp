@@ -33,6 +33,66 @@ const Field kFields[] = {
     {"Layout", "Vertical spacing", &Win10::Config::layoutSpacingV, 0, 60, nullptr},
 };
 
+struct Preset { QString name; Win10::Config cfg; };
+
+QList<Preset> builtinPresets()
+{
+    // "Windows 10" is the stock Win10::Config() (also used by Reset to defaults).
+    Win10::Config comfortable;
+    comfortable.all = 5;
+    comfortable.controlMinHeight = 30;
+    comfortable.buttonMinWidth = 50;
+    comfortable.buttonH = 15;
+    comfortable.buttonV = 1;
+    comfortable.checkV = 2;
+    comfortable.checkSpacing = 8;
+    comfortable.editH = 1;
+    comfortable.editV = 1;
+    comfortable.comboH = 4;
+    comfortable.comboV = 1;
+    comfortable.spinV = -4;
+    comfortable.tabH = 8;
+    comfortable.tabV = 3;
+    comfortable.menuV = 2;
+    comfortable.menuGutter = 28;
+    comfortable.menuRight = 8;
+    comfortable.menuBarH = 9;
+    comfortable.menuBarV = 1;
+    comfortable.headerH = 6;
+    comfortable.headerV = 2;
+    comfortable.itemV = 4;
+    comfortable.toolButton = 5;
+    comfortable.layoutMargin = 11;
+    comfortable.layoutSpacingH = 6;
+    comfortable.layoutSpacingV = 7;
+    return {
+        {QStringLiteral("Windows 10"), Win10::Config()},
+        {QStringLiteral("Comfortable"), comfortable},
+    };
+}
+
+bool configEquals(const Win10::Config &a, const Win10::Config &b)
+{
+    if (a.fontMode != b.fontMode || a.fontFamily != b.fontFamily
+        || !qFuzzyCompare(a.fontSize, b.fontSize))
+        return false;
+    const int Win10::Config::*ints[] = {
+        &Win10::Config::all, &Win10::Config::controlMinHeight, &Win10::Config::buttonMinWidth,
+        &Win10::Config::buttonH, &Win10::Config::buttonV, &Win10::Config::checkV,
+        &Win10::Config::checkSpacing, &Win10::Config::editH, &Win10::Config::editV,
+        &Win10::Config::comboH, &Win10::Config::comboV, &Win10::Config::spinV,
+        &Win10::Config::tabH, &Win10::Config::tabV, &Win10::Config::menuV,
+        &Win10::Config::menuGutter, &Win10::Config::menuRight, &Win10::Config::menuBarH,
+        &Win10::Config::menuBarV, &Win10::Config::headerH, &Win10::Config::headerV,
+        &Win10::Config::itemV, &Win10::Config::toolButton, &Win10::Config::layoutMargin,
+        &Win10::Config::layoutSpacingH, &Win10::Config::layoutSpacingV,
+    };
+    for (auto m : ints)
+        if (a.*m != b.*m)
+            return false;
+    return true;
+}
+
 class Window : public QDialog
 {
 public:
@@ -40,10 +100,20 @@ public:
     {
         setWindowTitle(QStringLiteral("Windows 10 style settings"));
         m_cfg = Win10::Config::load();
+        m_presets = builtinPresets();
         auto *root = new QHBoxLayout(this);
 
         // ---- left: options ----------------------------------------------------
         auto *left = new QVBoxLayout;
+        auto *presetRow = new QHBoxLayout;
+        presetRow->addWidget(new QLabel(QStringLiteral("Preset:")));
+        m_preset = new QComboBox;
+        m_preset->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        m_preset->setToolTip(QStringLiteral("Built-in settings presets; choose one, then Save to apply"));
+        for (const Preset &p : m_presets)
+            m_preset->addItem(p.name);
+        presetRow->addWidget(m_preset, 1);
+        left->addLayout(presetRow);
         auto *fontBox = new QGroupBox(QStringLiteral("Font"));
         auto *ff = new QFormLayout(fontBox);
         m_mode = new QComboBox;
@@ -94,11 +164,24 @@ public:
         connect(m_mode, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] { readFields(); });
         connect(m_family, &QLineEdit::textChanged, this, [this] { readFields(); });
         connect(m_size, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this] { readFields(); });
+        connect(m_preset, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
+            if (index < 0 || index >= m_presets.size())
+                return; // "Custom" indicator: keep the current values
+            m_cfg = m_presets.at(index).cfg;
+            writeFields();
+            rebuildPreview();
+            m_status->setText(QStringLiteral("Loaded preset \"%1\" (click Save to apply)").arg(m_presets.at(index).name));
+        });
         connect(save, &QPushButton::clicked, this, [this] {
             readFields(); m_cfg.save();
             m_status->setText(QStringLiteral("Saved to %1\nRestart applications for changes to take effect.").arg(Win10::Config::path()));
         });
-        connect(reset, &QPushButton::clicked, this, [this] { m_cfg = Win10::Config(); writeFields(); rebuildPreview(); });
+        connect(reset, &QPushButton::clicked, this, [this] {
+            m_cfg = Win10::Config();
+            writeFields();
+            rebuildPreview();
+            m_status->setText(QStringLiteral("Reset to Windows 10 defaults (click Save to apply)"));
+        });
         connect(close, &QPushButton::clicked, this, &QDialog::accept);
 
         writeFields();
@@ -113,6 +196,7 @@ private:
         m_cfg.fontMode = m_mode->currentData().toString();
         m_cfg.fontFamily = m_family->text().trimmed();
         m_cfg.fontSize = m_size->value();
+        updatePresetSelection();
     }
     void writeFields()
     {
@@ -122,6 +206,28 @@ private:
         m_family->setText(m_cfg.fontFamily);
         m_size->setValue(m_cfg.fontSize);
         m_loading = false;
+        updatePresetSelection();
+    }
+    void updatePresetSelection()
+    {
+        if (!m_preset) return;
+        int match = -1;
+        for (int i = 0; i < m_presets.size(); ++i) {
+            if (configEquals(m_cfg, m_presets.at(i).cfg)) { match = i; break; }
+        }
+        const QString customKey = QStringLiteral("custom");
+        int customIndex = m_preset->findData(customKey);
+        if (match >= 0) {
+            if (customIndex >= 0) m_preset->removeItem(customIndex);
+            m_preset->setCurrentIndex(match);
+        } else {
+            if (customIndex < 0) {
+                m_preset->addItem(QStringLiteral("Custom"), customKey);
+                customIndex = m_preset->count() - 1;
+                m_preset->setItemData(customIndex, QStringLiteral("Current settings do not match a built-in preset"), Qt::ToolTipRole);
+            }
+            m_preset->setCurrentIndex(customIndex);
+        }
     }
 
     void rebuildPreview()
@@ -175,8 +281,10 @@ private:
     }
 
     Win10::Config m_cfg;
+    QList<Preset> m_presets;
     bool m_loading = false;
     QList<QPair<QSpinBox *, int Win10::Config::*>> m_spins;
+    QComboBox *m_preset;
     QComboBox *m_mode; QLineEdit *m_family; QDoubleSpinBox *m_size; QLabel *m_status;
     QGroupBox *m_previewHost; QWidget *m_previewArea;
     std::unique_ptr<Win10::Style> m_style;

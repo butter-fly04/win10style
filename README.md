@@ -40,6 +40,8 @@ Build deps (Debian/Ubuntu): `cmake g++ qt6-base-dev` (or `qtbase5-dev`).
 Run `win10style-settings` (installed to your PATH and the application menu) for a live preview, or edit
 `~/.config/win10style/win10style.conf` by hand (`$WIN10STYLE_CONFIG` overrides the path; see
 `docs/win10style.conf.example` for every key and its default). Applications read it at start-up, so restart them.
+The settings tool includes two built-in presets: **Windows 10** (the defaults used by Reset to defaults) and
+**Comfortable**; choosing one loads its values, and Save writes them to the config.
 Padding values are logical pixels per side, so they scale with your display scaling:
 
 * `[Padding] all` - extra px added to every control padding at once
