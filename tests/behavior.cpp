@@ -385,7 +385,7 @@ int main(int argc, char **argv)
         app.setStyle(new Win10::Style(false, c));
         CHECK(qFuzzyCompare(QApplication::font().pointSizeF(), 11.0), "Font/mode=win10 applies the configured size");
         // pin a known font so the exact-size assertions below don't depend on the machine's default
-        QFont known(QStringLiteral("Noto Sans")); known.setPixelSize(12);
+        QFont known(QStringLiteral("DejaVu Sans")); known.setPixelSize(12);
         QApplication::setFont(known);
     }
     app.setStyle(new Win10::Style);

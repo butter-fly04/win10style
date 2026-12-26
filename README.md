@@ -68,7 +68,8 @@ Restart applications (or log out and back in) after installing or changing the s
   preview of padding and font options.
 - **Font:** the desktop's font and size are used by default; change them in KDE System Settings as
   usual. To force the Windows look instead, set `mode=win10` under `[Font]` in the config file
-  (Segoe UI if installed, otherwise Selawik / Open Sans / Noto Sans, at `size` points).
+  (Segoe UI if installed, otherwise Selawik / Open Sans / Noto Sans / DejaVu Sans, at `size`
+  points).
 
 ## Settings, presets and config
 

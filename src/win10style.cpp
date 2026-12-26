@@ -247,7 +247,7 @@ void Style::polish(QApplication *app)
         if (!m_cfg.fontFamily.isEmpty())
             candidates << m_cfg.fontFamily;
         candidates << QStringLiteral("Segoe UI") << QStringLiteral("Selawik") << QStringLiteral("Open Sans")
-                   << QStringLiteral("Noto Sans");
+                   << QStringLiteral("Noto Sans") << QStringLiteral("DejaVu Sans");
         for (const QString &name : std::as_const(candidates)) {
             if (families.contains(name)) {
                 QFont f(name);

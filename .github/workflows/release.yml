@@ -20,26 +20,26 @@ jobs:
           - target: fedora44
             image: fedora:44
             install: |
-              dnf install -y git cmake ninja-build gcc-c++ ca-certificates qt6-qtbase-devel
+              dnf install -y git cmake ninja-build gcc-c++ ca-certificates qt6-qtbase-devel dejavu-sans-fonts
           - target: debian13
             image: debian:13
             install: |
               apt-get update
-              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git cmake ninja-build g++ ca-certificates qt6-base-dev qt6-qpa-plugins
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git cmake ninja-build g++ ca-certificates qt6-base-dev qt6-qpa-plugins fonts-dejavu-core
           - target: ubuntu2604
             image: ubuntu:26.04
             install: |
               apt-get update
-              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git cmake ninja-build g++ ca-certificates qt6-base-dev qt6-qpa-plugins
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git cmake ninja-build g++ ca-certificates qt6-base-dev qt6-qpa-plugins fonts-dejavu-core
           - target: arch
             image: archlinux:latest
             install: |
-              pacman -Syu --noconfirm git cmake ninja gcc ca-certificates qt6-base
+              pacman -Syu --noconfirm git cmake ninja gcc ca-certificates qt6-base ttf-dejavu
           - target: opensuse-tumbleweed
             image: opensuse/tumbleweed
             install: |
               zypper --non-interactive --gpg-auto-import-keys refresh
-              zypper --non-interactive install git cmake ninja gcc-c++ ca-certificates qt6-base-devel
+              zypper --non-interactive install git cmake ninja gcc-c++ ca-certificates qt6-base-devel dejavu-fonts
     container:
       image: ${{ matrix.image }}
     steps:
