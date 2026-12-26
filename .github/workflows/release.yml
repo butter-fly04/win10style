@@ -1,0 +1,143 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: fedora44
+            image: fedora:44
+            install: |
+              dnf install -y git cmake ninja-build gcc-c++ ca-certificates qt6-qtbase-devel
+          - target: debian13
+            image: debian:13
+            install: |
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git cmake ninja-build g++ ca-certificates qt6-base-dev qt6-qpa-plugins
+          - target: ubuntu2604
+            image: ubuntu:26.04
+            install: |
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git cmake ninja-build g++ ca-certificates qt6-base-dev qt6-qpa-plugins
+          - target: arch
+            image: archlinux:latest
+            install: |
+              pacman -Syu --noconfirm git cmake ninja gcc ca-certificates qt6-base
+          - target: opensuse-tumbleweed
+            image: opensuse/tumbleweed
+            install: |
+              zypper --non-interactive --gpg-auto-import-keys refresh
+              zypper --non-interactive install git cmake ninja gcc-c++ ca-certificates qt6-base-devel
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - name: Install build dependencies
+        run: ${{ matrix.install }}
+
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ./build/behavior
+
+      - name: Package
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -eu
+          QT_VERSION=""
+          if command -v qmake6 >/dev/null 2>&1; then
+            QT_VERSION=$(qmake6 -query QT_VERSION)
+          elif command -v qtpaths6 >/dev/null 2>&1; then
+            QT_VERSION=$(qtpaths6 --qt-version)
+          elif command -v rpm >/dev/null 2>&1; then
+            for pkg in qt6-qtbase libQt6Core6; do
+              QT_VERSION=$(rpm -q --qf '%{VERSION}' "$pkg" 2>/dev/null || true)
+              [ -n "$QT_VERSION" ] && break
+            done
+          elif command -v dpkg-query >/dev/null 2>&1; then
+            for pkg in libqt6core6t64 libqt6core6 libqt6core6a; do
+              QT_VERSION=$(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true)
+              QT_VERSION=${QT_VERSION#*:}
+              [ -n "$QT_VERSION" ] && break
+            done
+          elif command -v pacman >/dev/null 2>&1; then
+            QT_VERSION=$(pacman -Q qt6-base 2>/dev/null | awk '{print $2}' || true)
+          fi
+          QT_MINOR=$(printf '%s\n' "$QT_VERSION" | sed -n 's/^\(6\.[0-9][0-9]*\).*$/\1/p' | head -n 1)
+          if [ -z "$QT_MINOR" ]; then
+            echo "Cannot detect the Qt 6 version (got: '$QT_VERSION')" >&2
+            exit 1
+          fi
+          echo "Packaging for $TARGET with Qt $QT_VERSION (qt$QT_MINOR)"
+
+          DESTDIR="$PWD/stage" cmake --install build
+          mkdir -p dist
+          VERSIONED="win10style-${TARGET}-qt${QT_MINOR}.tar.gz"
+          GENERIC="win10style-${TARGET}.tar.gz"
+          tar -C stage --owner=0 --group=0 -czf "dist/$VERSIONED" usr
+          cp "dist/$VERSIONED" "dist/$GENERIC"
+          ls -lh dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: win10style-${{ matrix.target }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        working-directory: dist
+        run: |
+          set -eu
+          ls -lh
+          sha256sum *.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "win10style $TAG" --generate-notes
+          fi
