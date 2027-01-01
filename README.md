@@ -15,6 +15,12 @@ Qt 6.
 
 ## Install (prebuilt, no build tools needed)
 
+Install with:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/butter-fly04/win10style/main/install.sh | sh
+```
+
 Prebuilt x86_64 binaries are published in
 [GitHub Releases](https://github.com/butter-fly04/win10style/releases/latest) for:
 
@@ -26,11 +32,7 @@ Prebuilt x86_64 binaries are published in
 | Arch Linux | `arch` |
 | openSUSE Tumbleweed | `opensuse-tumbleweed` |
 
-Install with:
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/butter-fly04/win10style/main/install.sh | sh
-```
 
 The installer:
 
